@@ -1,0 +1,50 @@
+/* Dibujo en SVG: pista, trazos y fichas. Solo genera cadenas, no guarda estado. */
+(function (PD) {
+  'use strict';
+  const M = PD.model, f = n => +n.toFixed(3);
+
+  const court = g => `<rect x="${g.vb[0]}" y="${g.vb[1]}" width="${g.vb[2]}" height="${g.vb[3]}" fill="${g.bg}"/>` +
+    `<g class="court" style="--ink:${g.ink};--lw:${f(g.u * .0034)}">${g.markup}</g>`;
+
+  function stroke(s, g, k = 1) {
+    const w = f(g.u * M.WIDTHS[s.w]);
+    let a = `fill="none" stroke="${s.c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+    if (s.t === 'dash') a += ` stroke-dasharray="${f(g.u * .014)} ${f(g.u * .014 + w)}"`;
+    const p = M.cut(M.outline(s), k);
+    if (p.length === 1) return `<circle cx="${f(p[0][0])}" cy="${f(p[0][1])}" r="${w / 2}" fill="${s.c}"/>`;
+    let d = `M${f(p[0][0])} ${f(p[0][1])}`;
+    if (s.t === 'free') {                          // curva suave por los puntos medios
+      for (let i = 1; i < p.length - 1; i++) d += `Q${f(p[i][0])} ${f(p[i][1])} ${f((p[i][0] + p[i + 1][0]) / 2)} ${f((p[i][1] + p[i + 1][1]) / 2)}`;
+      const e = p[p.length - 1]; d += `L${f(e[0])} ${f(e[1])}`;
+    } else {
+      for (let i = 1; i < p.length; i++) d += `L${f(p[i][0])} ${f(p[i][1])}`;
+      if (k >= 1 && (s.t === 'rect' || s.t === 'circle')) d += 'Z';
+    }
+    return `<path d="${d}" ${a}/>`;
+  }
+
+  function ball(kind, r) {
+    const sw = f(r * .13);
+    if (kind === 'basket') return `<circle r="${r}" fill="#ee8a35" stroke="#43240c" stroke-width="${sw}"/><path d="M${-r} 0H${r}M0 ${-r}V${r}M${-r * .7} ${-r * .7}Q0 0 ${-r * .7} ${r * .7}M${r * .7} ${-r * .7}Q0 0 ${r * .7} ${r * .7}" fill="none" stroke="#43240c" stroke-width="${sw}"/>`;
+    if (kind === 'padel') return `<circle r="${r}" fill="#d6ee3c" stroke="#4d5a08" stroke-width="${sw}"/><path d="M${-r * .7} ${-r * .7}Q0 0 ${-r * .7} ${r * .7}M${r * .7} ${-r * .7}Q0 0 ${r * .7} ${r * .7}" fill="none" stroke="#fff" stroke-width="${sw}"/>`;
+    const pent = Array.from({ length: 5 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI * .4; return [Math.cos(a), Math.sin(a)]; });
+    return `<circle r="${r}" fill="#fff" stroke="#15191e" stroke-width="${sw}"/><path d="M${pent.map(p => `${f(p[0] * r * .42)} ${f(p[1] * r * .42)}`).join('L')}Z" fill="#15191e"/>` +
+      `<path d="${pent.map(p => `M${f(p[0] * r * .42)} ${f(p[1] * r * .42)}L${f(p[0] * r)} ${f(p[1] * r)}`).join('')}" stroke="#15191e" stroke-width="${sw}"/>`;
+  }
+  function token(t, g, rot, op = 1) {
+    const r = f(g.r), o = op < 1 ? ` opacity="${f(op)}"` : '';
+    const open = `<g class="tok" transform="translate(${f(t.x)} ${f(t.y)})${rot ? ' rotate(-90)' : ''}"${o}>`;
+    if (t.k === 'b') return open + ball(g.ball, f(r * .62)) + '</g>';
+    return open + `<circle r="${r}" fill="${t.k === 'a' ? '#c8500f' : '#2c5fb3'}" stroke="#fff" stroke-width="${f(r * .14)}"/>` +
+      `<text y="${f(r * .38)}" font-size="${f(r * 1.08)}" text-anchor="middle" fill="#fff" font-weight="700">${t.n}</text></g>`;
+  }
+  // El balón siempre por encima de las jugadoras y jugadores
+  const tokens = (l, g, rot) => l.slice().sort((a, b) => (a.k === 'b') - (b.k === 'b')).map(t => token(t, g, rot, t.op)).join('');
+
+  /* Miniatura completa (pasos y lista de guardadas) */
+  const thumb = (sport, view, step) => {
+    const g = PD.courts.get(sport, view);
+    return `<svg viewBox="${g.vb.join(' ')}" aria-hidden="true">${court(g)}${step.strokes.map(s => stroke(s, g)).join('')}${tokens(step.tokens, g, false)}</svg>`;
+  };
+  PD.render = { court, stroke, token, tokens, thumb };
+})(window.PD = window.PD || {});
