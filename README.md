@@ -46,6 +46,7 @@ Con GitHub gratuito, Pages solo funciona en repositorios públicos. También sir
 - Media pista o pista completa (el 3x3 solo tiene una). En vertical, la pista se gira si así se ve más grande.
 - Secuencias por pasos, con el paso anterior en transparencia y reproducción a 0,5×, 1×, 1,5× y 2×.
   Si un trazo sale de una ficha y termina donde estará en el paso siguiente, la ficha recorre ese trazo.
+- Guardar la pizarra como imagen PNG: en móvil se comparte directamente; en ordenador se descarga.
 - Guardar, abrir, exportar e importar. Español e inglés.
 - Publicada en una web, se puede instalar en el móvil y funciona sin conexión tras la primera visita.
 
