@@ -41,13 +41,6 @@ select{appearance:none;height:38px;padding:0 34px 0 12px;font-weight:600;border:
 #board .tok{cursor:grab}
 #board.drag,#board.drag .tok{cursor:grabbing}
 .playing #board,.playing #board .tok{cursor:default}
-.tok text{font-family:system-ui,"Segoe UI",Roboto,sans-serif;stroke:none}
-.tok{stroke-linecap:butt}
-.court{stroke:var(--ink);stroke-width:var(--lw);stroke-linecap:butt;stroke-linejoin:miter}
-.court .dot{fill:var(--ink);stroke:none}
-.court .bold,.court .net{stroke-width:calc(var(--lw)*1.7)}
-.court .glass{stroke:#3f9ad6;stroke-width:calc(var(--lw)*2.6)}
-.court .mesh{stroke-width:calc(var(--lw)*1.8);stroke-dasharray:.14 .12}
 
 #bottom{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 8px max(8px,env(safe-area-inset-bottom))}
 .bar{display:flex;align-items:center;justify-content:center;gap:10px;max-width:100%;padding:6px 10px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
@@ -115,7 +108,7 @@ dialog form footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;
 
 #langItem{display:none}
 @media(max-width:1360px){h1{display:none}#actions .act{padding:5px 6px}}
-@media(max-width:940px){
+@media(max-width:1040px){
   .long{display:none}.short{display:inline}
   #menuBtn{display:flex;margin-left:auto}
   #actions{display:none;position:absolute;right:8px;top:calc(100% + 6px);flex-direction:column;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 34px #000a}
