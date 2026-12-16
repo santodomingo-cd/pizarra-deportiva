@@ -99,7 +99,7 @@
     seg($('colors'), M.COLORS.map((c, i) => ({ v: i, l: t('colors')[i], c: 'sw', h: `<i style="--c:${c}"></i>` })), S.color, v => { S.color = +v; if (S.tool === 'erase') S.tool = lastStroke; go(); });
     $('widths').setAttribute('aria-label', t('width'));
     seg($('widths'), [6, 11, 16].map((d, i) => ({ v: i, l: `${t('width')} ${i + 1}`, c: 'wd', h: `<i style="width:${d}px;height:${d}px"></i>` })), S.width, v => { S.width = +v; go(); });
-    label('save', t('save_' + m)); label('mine', t('my_' + m)); label('menuBtn', t('menu')); label('only', t('only')); label('langItem', S.lang === 'es' ? 'English' : 'Español'); label('showUi', t('exitOnly'));
+    label('save', t('save_' + m)); label('mine', t('my_' + m)); label('menuBtn', t('menu')); label('only', t('only')); label('photo', t('photo')); label('pPhoto', '', t('photo')); label('langItem', S.lang === 'es' ? 'English' : 'Español'); label('showUi', t('exitOnly'));
     label('fullscreen', t(document.fullscreenElement ? 'exitFullscreen' : 'fullscreen'));
     $('fullscreen').hidden = !document.documentElement.requestFullscreen;
     label('play', t('play'), t('play')); label('addStep', t('addStep')); label('delStep', t('delStep'));
@@ -288,6 +288,24 @@
   }
   $('play').onclick = startPlay; $('pToggle').onclick = toggle; $('pPrev').onclick = () => jump(-1); $('pNext').onclick = () => jump(1); $('pClose').onclick = stopPlay;
   $('pSpeed').onclick = () => { play.speed = SPEEDS[(SPEEDS.indexOf(play.speed) + 1) % SPEEDS.length]; $('pSpeed').textContent = play.speed.toLocaleString(S.lang) + '×'; };
+
+  /* ================= Guardar como imagen ================= */
+  /* Captura lo que se ve en ese momento, también a mitad de una reproducción.
+     En móvil abre el menú de compartir (WhatsApp, Fotos…); en ordenador descarga el PNG. */
+  async function savePhoto() {
+    const d = doc(), drawing = ['g-ghost', 'g-strokes', 'g-tokens'].map(i => $(i).outerHTML).join('');
+    const n = S.mode === 'seq' ? `-${t('step')}-${(play ? play.step : d.cur) + 1}` : '';
+    const name = `${d.name || t('sports')[S.sport]}${n}`.normalize('NFD').replace(/[^\w -]/g, '').trim().replace(/\s+/g, '-') || 'pizarra';
+    if (play && play.on) toggle();
+    let blob; try { blob = await R.photo(geo(), rotated, drawing); } catch (e) { return toast(t('photoErr')); }
+    const file = new File([blob], name + '.png', { type: 'image/png' });
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(t('photoOk'));
+  }
+  $('photo').onclick = $('pPhoto').onclick = savePhoto;
 
   /* ================= Guardar, abrir, exportar ================= */
   let toastT; function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3200); if (document.querySelector('dialog[open]')) document.querySelector('dialog[open]').append(el); else document.body.append(el); }

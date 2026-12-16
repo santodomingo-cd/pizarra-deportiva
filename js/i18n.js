@@ -6,7 +6,7 @@
       app: 'Pizarra Deportiva', sport: 'Deporte', language: 'Idioma',
       half: 'Media pista', full: 'Pista completa', halfS: 'Media', fullS: 'Completa',
       halfF: 'Medio campo', fullF: 'Campo completo', halfFS: 'Medio', fullFS: 'Completo',
-      save_board: 'Guardar pizarra', save_seq: 'Guardar secuencia', my_board: 'Mis pizarras', my_seq: 'Mis secuencias',
+      photo: 'Guardar imagen', photoErr: 'No se ha podido crear la imagen.', photoOk: 'Imagen descargada', save_board: 'Guardar pizarra', save_seq: 'Guardar secuencia', my_board: 'Mis pizarras', my_seq: 'Mis secuencias',
       unsaved_board: 'Pizarra sin guardar', unsaved_seq: 'Secuencia sin guardar', dirty: 'cambios sin guardar',
       fullscreen: 'Pantalla completa', exitFullscreen: 'Salir de pantalla completa', only: 'Solo pizarra', exitOnly: 'Mostrar menús', menu: 'Menú',
       mode: 'Modo', board: 'Pizarra', seq: 'Secuencia', play: 'Reproducir', addStep: 'Añadir paso', delStep: 'Eliminar paso', step: 'Paso',
@@ -29,7 +29,7 @@
     en: {
       app: 'Pizarra Deportiva', sport: 'Sport', language: 'Language',
       half: 'Half court', full: 'Full court', halfS: 'Half', fullS: 'Full', halfF: 'Half pitch', fullF: 'Full pitch', halfFS: 'Half', fullFS: 'Full',
-      save_board: 'Save board', save_seq: 'Save sequence', my_board: 'My boards', my_seq: 'My sequences',
+      photo: 'Save image', photoErr: 'The image could not be created.', photoOk: 'Image downloaded', save_board: 'Save board', save_seq: 'Save sequence', my_board: 'My boards', my_seq: 'My sequences',
       unsaved_board: 'Unsaved board', unsaved_seq: 'Unsaved sequence', dirty: 'unsaved changes',
       fullscreen: 'Full screen', exitFullscreen: 'Exit full screen', only: 'Board only', exitOnly: 'Show menus', menu: 'Menu',
       mode: 'Mode', board: 'Board', seq: 'Sequence', play: 'Play', addStep: 'Add step', delStep: 'Delete step', step: 'Step',

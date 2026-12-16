@@ -13,8 +13,19 @@
     return `<use href="#club-logo" x="${f(-w / 2)}" y="${f(-h / 2)}" width="${f(w)}" height="${f(h)}" transform="translate(${f(x)} ${f(y)})${rot ? ' rotate(-90)' : ''}" opacity="${L.opacity}"/>`;
   }
 
-  const court = (g, rot) => `<rect x="${g.vb[0]}" y="${g.vb[1]}" width="${g.vb[2]}" height="${g.vb[3]}" fill="${g.bg}"/>` +
-    `<g class="court" style="--ink:${g.ink};--lw:${f(g.u * .0034)}">${g.markup}</g>` + logo(g, rot);
+  /* Estilos del dibujo: los comparten la página y las imágenes exportadas */
+  const CSS = `.tok text{font-family:system-ui,"Segoe UI",Roboto,sans-serif;stroke:none}
+.tok{stroke-linecap:butt}
+.court{stroke:var(--ink);stroke-width:var(--lw);stroke-linecap:butt;stroke-linejoin:miter}
+.court .dot{fill:var(--ink);stroke:none}
+.court .bold,.court .net{stroke-width:calc(var(--lw)*1.7)}
+.court .glass{stroke:#3f9ad6;stroke-width:calc(var(--lw)*2.6)}
+.court .mesh{stroke-width:calc(var(--lw)*1.8);stroke-dasharray:.14 .12}`;
+  document.head.insertAdjacentHTML('beforeend', `<style>${CSS}</style>`);
+
+  const base = g => `<rect x="${g.vb[0]}" y="${g.vb[1]}" width="${g.vb[2]}" height="${g.vb[3]}" fill="${g.bg}"/>` +
+    `<g class="court" style="--ink:${g.ink};--lw:${f(g.u * .0034)}">${g.markup}</g>`;
+  const court = (g, rot) => base(g) + logo(g, rot);
 
   function stroke(s, g, k = 1) {
     const w = f(g.u * M.WIDTHS[s.w]);
@@ -56,5 +67,22 @@
     const g = PD.courts.get(sport, view);
     return `<svg viewBox="${g.vb.join(' ')}" aria-hidden="true">${court(g)}${step.strokes.map(s => stroke(s, g)).join('')}${tokens(step.tokens, g, false)}</svg>`;
   };
-  PD.render = { court, stroke, token, tokens, thumb };
+  /* Imagen PNG (Blob). Se pinta por capas —pista, escudo y dibujo— porque Safari no siempre
+     carga una imagen incrustada dentro de un SVG. `drawing` es el SVG de trazos y fichas. */
+  const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  async function photo(g, rot, drawing) {
+    const [vx, vy, vw, vh] = g.vb, box = rot ? [-(vy + vh), vx, vh, vw] : g.vb, k = 2000 / g.u;
+    const W = Math.round(box[2] * k), H = Math.round(box[3] * k), c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = W; c.height = H;
+    const svg = inner => load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${box.join(' ')}" fill="none"><style>${CSS}</style><g${rot ? ' transform="rotate(90)"' : ''}>${inner}</g></svg>`));
+    x.drawImage(await svg(base(g)), 0, 0, W, H);
+    if (L) {
+      const [lx, ly, r] = g.logo, h = r / R0 * k, w = h * L.w / L.h, cx = (rot ? -ly : lx) - box[0], cy = (rot ? lx : ly) - box[1];
+      x.globalAlpha = L.opacity; x.drawImage(await load(L.src), cx * k - w / 2, cy * k - h / 2, w, h); x.globalAlpha = 1;
+    }
+    x.drawImage(await svg(drawing), 0, 0, W, H);
+    return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('toBlob')), 'image/png'));
+  }
+  PD.render = { photo, court, stroke, token, tokens, thumb };
 })(window.PD = window.PD || {});
