@@ -51,15 +51,15 @@
 
   const C = {
     futbol: {
-      W: 68, L: 105, pad: 3, bg: '#e3ecdc', ink: '#2f4a33', ball: 'foot', players: 11, end: footEnd,
+      logo: 9.15, logoHalf: 6.4, W: 68, L: 105, pad: 3, bg: '#e3ecdc', ink: '#2f4a33', ball: 'foot', players: 11, end: footEnd,
       full: circ(52.5, 34, 9.15) + dot(52.5, 34, .35) + line(52.5, 0, 52.5, 68),
       half: path('M24.85 52.5A9.15 9.15 0 0 1 43.15 52.5') + dot(34, 52.5, .35),
       own: [[.5, .035], [.86, .17], [.62, .15], [.38, .15], [.14, .17], [.5, .27], [.76, .31], [.24, .31], [.5, .44], [.82, .42], [.18, .42]],
-      att: [[.5, .94], [.86, .78], [.62, .81], [.38, .81], [.14, .78], [.5, .64], [.74, .57], [.26, .57], [.5, .33], [.84, .36], [.16, .36]],
-      def: [[.5, .05], [.2, .24], [.4, .21], [.6, .21], [.8, .24], [.5, .45], [.32, .47], [.68, .47], [.4, .69], [.2, .67], [.8, .67]]
+      att: [[.5, .94], [.86, .69], [.62, .81], [.38, .81], [.14, .69], [.5, .64], [.74, .57], [.26, .57], [.5, .33], [.84, .36], [.16, .36]],
+      def: [[.5, .05], [.2, .24], [.4, .21], [.6, .21], [.8, .24], [.5, .45], [.32, .47], [.68, .47], [.4, .69], [.28, .65], [.72, .65]]
     },
     futsal: {
-      W: 20, L: 40, pad: 1.6, bg: '#dfe9ee', ink: '#27465a', ball: 'foot', players: 5, end: futsalEnd,
+      logo: 3, W: 20, L: 40, pad: 1.6, bg: '#dfe9ee', ink: '#27465a', ball: 'foot', players: 5, end: futsalEnd,
       full: circ(20, 10, 3) + dot(20, 10, .13) + line(20, 0, 20, 20) + [10, 15, 25, 30].map(x => line(x, 19.6, x, 20.4)).join(''),
       half: path('M7 20A3 3 0 0 1 13 20') + dot(10, 20, .13) + line(-.4, 10, .4, 10) + line(-.4, 15, .4, 15),
       own: [[.5, .04], [.5, .2], [.18, .3], [.82, .3], [.5, .42]],
@@ -67,21 +67,21 @@
       def: [[.5, .05], [.5, .25], [.24, .42], [.76, .42], [.5, .62]]
     },
     fiba: {
-      W: 15, L: 28, pad: 1, bg: '#f1e8d6', ink: '#453a2c', ball: 'basket', players: 5, end: fibaEnd,
+      logo: 1.8, W: 15, L: 28, pad: 1, bg: '#f1e8d6', ink: '#453a2c', ball: 'basket', players: 5, end: fibaEnd,
       full: basketFull + line(8.325, -.15, 8.325, 0) + line(19.675, -.15, 19.675, 0),
       half: basketHalf + line(-.15, 8.325, 0, 8.325),
       own: basketOwn, att: fiveOut, def: guard(fiveOut, 14)
     },
     mini: {
-      W: 15, L: 28, pad: 1, bg: '#f5e2d3', ink: '#54382a', ball: 'basket', players: 5, end: miniEnd,
+      logo: 1.8, W: 15, L: 28, pad: 1, bg: '#f5e2d3', ink: '#54382a', ball: 'basket', players: 5, end: miniEnd,
       full: basketFull, half: basketHalf, own: basketOwn, att: fiveOut, def: guard(fiveOut, 14)
     },
     b3x3: {
-      W: 15, L: 11, pad: 1, bg: '#e6e4ee', ink: '#3b3653', ball: 'basket', players: 3, end: fibaEnd, single: true, half: '',
+      logo: 1.8, W: 15, L: 11, pad: 1, bg: '#e6e4ee', ink: '#3b3653', ball: 'basket', players: 3, end: fibaEnd, single: true, half: '',
       att: [[.5, .86], [.12, .55], [.88, .55]], def: guard([[.5, .86], [.12, .55], [.88, .55]], 11)
     },
     padel: {
-      W: 10, L: 20, pad: 1, bg: '#d9e6f2', ink: '#1f4468', ball: 'padel', players: 2, end: padelEnd, walls: true,
+      logo: 1.6, logoHalf: 1, W: 10, L: 20, pad: 1, bg: '#d9e6f2', ink: '#1f4468', ball: 'padel', players: 2, end: padelEnd, walls: true,
       full: line(10, -.25, 10, 10.25, 'class="net"') + dot(10, -.25, .12) + dot(10, 10.25, .12),
       half: line(-.25, 10, 10.25, 10, 'class="net"') + dot(-.25, 10, .12) + dot(10.25, 10, .12),
       own: [[.25, .12], [.75, .12]], att: [[.25, .72], [.75, .72]], def: [[.25, .2], [.75, .2]]
@@ -102,6 +102,10 @@
     const body = isFull
       ? `<g transform="matrix(0 -1 1 0 0 ${c.W})">${c.end}</g><g transform="matrix(0 1 -1 0 ${c.L} 0)">${c.end}</g>${c.full}`
       : c.end + c.half;
+    /* Escudo [centro x, centro y, radio]: en el círculo central (pista completa) o en la
+       esquina libre junto al medio campo, abajo a la derecha (media pista). */
+    const q = c.logoHalf || c.logo, gap = c.W * .035;
+    const logo = isFull ? [w / 2, h / 2, c.logo * .97] : [w - q - gap, h - q - gap, q];
     const spot = (team, n) => {
       if (isFull) {
         const [x, d] = c.own[n - 1];
@@ -111,7 +115,7 @@
       return [x * w, y * h];
     };
     return cache[k] = {
-      sport, view, w, h, vb, u, bg: c.bg, ink: c.ink, ball: c.ball, players: c.players, spot,
+      sport, view, w, h, vb, u, logo, bg: c.bg, ink: c.ink, ball: c.ball, players: c.players, spot,
       r: u * (isFull ? .021 : .027),
       markup: (c.walls ? '' : rect(0, 0, w, h)) + body
     };

@@ -3,8 +3,18 @@
   'use strict';
   const M = PD.model, f = n => +n.toFixed(3);
 
-  const court = g => `<rect x="${g.vb[0]}" y="${g.vb[1]}" width="${g.vb[2]}" height="${g.vb[3]}" fill="${g.bg}"/>` +
-    `<g class="court" style="--ink:${g.ink};--lw:${f(g.u * .0034)}">${g.markup}</g>`;
+  /* El escudo se carga una sola vez en la página y se reutiliza con <use> (también en las miniaturas) */
+  const L = PD.logo, R0 = .5603;      // R0: radio del círculo que envuelve el escudo, respecto a su alto
+  if (L) document.querySelector('.sprite').insertAdjacentHTML('beforeend',
+    `<symbol id="club-logo" viewBox="0 0 ${L.w} ${L.h}"><image href="${L.src}" width="${L.w}" height="${L.h}"/></symbol>`);
+  function logo(g, rot) {
+    if (!L) return '';
+    const [x, y, r] = g.logo, h = r / R0, w = h * L.w / L.h;
+    return `<use href="#club-logo" x="${f(-w / 2)}" y="${f(-h / 2)}" width="${f(w)}" height="${f(h)}" transform="translate(${f(x)} ${f(y)})${rot ? ' rotate(-90)' : ''}" opacity="${L.opacity}"/>`;
+  }
+
+  const court = (g, rot) => `<rect x="${g.vb[0]}" y="${g.vb[1]}" width="${g.vb[2]}" height="${g.vb[3]}" fill="${g.bg}"/>` +
+    `<g class="court" style="--ink:${g.ink};--lw:${f(g.u * .0034)}">${g.markup}</g>` + logo(g, rot);
 
   function stroke(s, g, k = 1) {
     const w = f(g.u * M.WIDTHS[s.w]);

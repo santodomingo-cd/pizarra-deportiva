@@ -66,7 +66,7 @@
     if (play) drawFrame(); else draw();
   }
   let scale = 1, courtKey = '';
-  function drawCourt() { const g = geo(), k = g.sport + g.view; if (k !== courtKey) { courtKey = k; $('g-court').innerHTML = R.court(g); } }
+  function drawCourt() { const g = geo(), k = g.sport + g.view + rotated; if (k !== courtKey) { courtKey = k; $('g-court').innerHTML = R.court(g, rotated); } }
   function drawTokens() { $('g-tokens').innerHTML = R.tokens(step().tokens, geo(), rotated); }
   function drawGhost() {
     const d = doc(), prev = S.mode === 'seq' && d.cur > 0 && d.steps[d.cur - 1], g = geo();
