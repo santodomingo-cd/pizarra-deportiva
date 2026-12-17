@@ -80,6 +80,11 @@ select{appearance:none;height:38px;padding:0 34px 0 12px;font-weight:600;border:
 .nums button{width:44px;height:44px;border:1.5px solid #566173;border-radius:50%;font-weight:600;color:var(--mut)}
 .nums button[aria-pressed=true]{background:var(--c);border-color:#fff;color:#fff}
 .nums .wide{width:auto;padding:0 16px;border-radius:22px}
+.styles{margin-bottom:12px}.styles button,.look .seg button{flex:1;justify-content:center;min-height:38px}
+.look{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:8px 10px;border-radius:12px;background:var(--in)}
+.look>svg{flex:none;width:58px;height:79px;stroke:none}
+.look>div{flex:1;min-width:0}
+.skins{display:flex;justify-content:space-between;margin-top:4px}
 .note{color:var(--mut);font-size:13px}
 #tokensPop .btn{width:100%;margin-top:10px}
 
