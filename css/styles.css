@@ -108,6 +108,11 @@ dialog form footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;
 #list small{color:var(--mut);font-size:13px}
 #list .act{margin-right:6px}
 #list .sure{color:#ff9c8f;font-weight:600}
+#filmPick{display:grid;gap:10px;padding:18px}
+#filmPick .btn{flex-direction:column;align-items:flex-start;gap:2px;padding:12px 16px;text-align:left}
+#filmPick small{color:var(--mut);font-size:13px}
+#filmWork,#filmDone{padding:18px}#filmDone .row{margin:14px 0 0}#filmDone p{overflow-wrap:anywhere}
+progress{display:block;width:100%;height:10px;margin:12px 0 16px;accent-color:var(--acc)}
 #toast{position:fixed;z-index:40;left:50%;top:72px;transform:translateX(-50%);max-width:calc(100vw - 24px);padding:10px 16px;border-radius:10px;background:#eef1f5;color:#14181e;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
 
@@ -129,13 +134,15 @@ dialog form footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;
   .seg button{padding:4px 8px}
   .bar#tools{width:100%;flex-wrap:wrap;gap:4px;padding:6px 4px}
   .group{gap:1px}.group+.group{border:0;padding:0}
-  .sw,.wd{width:36px}
+  .sw,.wd{width:35px}
   #tools .act{min-width:48px;padding:5px 3px}
   .sep{display:none}
   #modebar{width:100%;flex-wrap:wrap;gap:6px}
   #seqtools{width:100%;flex-wrap:wrap;justify-content:center;gap:4px 8px}
   #steps{order:-1;flex-basis:100%;max-width:100%;justify-content:safe center}
   #steps button{height:44px}
+  #seqtools{gap:4px 0}#seqtools .act{padding:5px 4px;font-size:11.5px}
+  #playerbar{gap:0;padding:4px}#playerbar .act{min-width:40px;padding:4px}#pLabel{min-width:68px;font-size:13px}
 }
 /* Móvil en horizontal: las barras pasan a los lados para dejar toda la altura a la pista */
 @media(max-height:480px) and (orientation:landscape){
