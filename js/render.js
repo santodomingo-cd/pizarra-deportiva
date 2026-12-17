@@ -52,15 +52,17 @@
     return `<circle r="${r}" fill="#fff" stroke="#15191e" stroke-width="${sw}"/><path d="M${pent.map(p => `${f(p[0] * r * .42)} ${f(p[1] * r * .42)}`).join('L')}Z" fill="#15191e"/>` +
       `<path d="${pent.map(p => `M${f(p[0] * r * .42)} ${f(p[1] * r * .42)}L${f(p[0] * r)} ${f(p[1] * r)}`).join('')}" stroke="#15191e" stroke-width="${sw}"/>`;
   }
+  let look = PD.dolls.clean();                     // muñecos o números, sexo y tono de piel
   function token(t, g, rot, op = 1) {
     const r = f(g.r), o = op < 1 ? ` opacity="${f(op)}"` : '';
     const open = `<g class="tok" transform="translate(${f(t.x)} ${f(t.y)})${rot ? ' rotate(-90)' : ''}"${o}>`;
     if (t.k === 'b') return open + ball(g.ball, f(r * .62)) + '</g>';
+    if (look.style === 'doll') return open + `<g transform="scale(${f(g.r * 1.12)})">${PD.dolls.draw(t.k, t.n, look[t.k], g.sport)}</g></g>`;
     return open + `<circle r="${r}" fill="${t.k === 'a' ? '#c8500f' : '#2c5fb3'}" stroke="#fff" stroke-width="${f(r * .14)}"/>` +
       `<text y="${f(r * .38)}" font-size="${f(r * 1.08)}" text-anchor="middle" fill="#fff" font-weight="700">${t.n}</text></g>`;
   }
-  // El balón siempre por encima de las jugadoras y jugadores
-  const tokens = (l, g, rot) => l.slice().sort((a, b) => (a.k === 'b') - (b.k === 'b')).map(t => token(t, g, rot, t.op)).join('');
+  // De arriba abajo, para que quien está más cerca tape a quien está detrás; el balón, siempre encima
+  const tokens = (l, g, rot) => l.slice().sort((a, b) => (a.k === 'b') - (b.k === 'b') || (rot ? a.x - b.x : a.y - b.y)).map(t => token(t, g, rot, t.op)).join('');
 
   /* Miniatura completa (pasos y lista de guardadas) */
   const thumb = (sport, view, step) => {
@@ -84,5 +86,5 @@
     x.drawImage(await svg(drawing), 0, 0, W, H);
     return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('toBlob')), 'image/png'));
   }
-  PD.render = { photo, court, stroke, token, tokens, thumb };
+  PD.render = { setLook: l => { look = l; }, photo, court, stroke, token, tokens, thumb };
 })(window.PD = window.PD || {});

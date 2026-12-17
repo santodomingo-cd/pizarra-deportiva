@@ -6,7 +6,7 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   /* ================= Estado ================= */
-  const S = { lang: 'es', sport: 'fiba', view: 'half', mode: 'board', tool: 'free', color: 1, width: 1, docs: {} };
+  const S = { lang: 'es', sport: 'fiba', view: 'half', mode: 'board', tool: 'free', color: 1, width: 1, look: PD.dolls.clean(), docs: {} };
   (function restore() {
     const s = M.loadState(); if (!s || typeof s !== 'object') return;
     if (PD.i18n[s.lang]) S.lang = s.lang;
@@ -16,10 +16,12 @@
     if (M.TOOLS.includes(s.tool)) S.tool = s.tool;
     if (M.COLORS[s.color]) S.color = s.color;
     if (M.WIDTHS[s.width]) S.width = s.width;
+    S.look = PD.dolls.clean(s.look);
     for (const sp of PD.courts.ids) for (const v of M.VIEWS) for (const k of M.KINDS) {
       const id = `${sp}:${v}:${k}`; if (s.docs && s.docs[id]) S.docs[id] = M.cleanDoc(s.docs[id], sp, k);
     }
   })();
+  R.setLook(S.look);
   const hist = {};                                 // deshacer/rehacer, uno por pizarra
   const t = k => PD.i18n[S.lang][k];
   const view = () => PD.courts.isSingle(S.sport) ? 'half' : S.view;
@@ -143,9 +145,16 @@
   let gesture = null, lastStroke = S.tool;
   const toCourt = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(rot.getScreenCTM().inverse()); return [p.x, p.y]; };
   const clamp = (p, m) => { const [x, y, w, h] = geo().vb; return [Math.max(x + m, Math.min(x + w - m, p[0])), Math.max(y + m, Math.min(y + h - m, p[1]))]; };
+  /* Los muñecos son más altos que una ficha: se pueden coger desde la cabeza hasta los pies */
+  const reach = (k, p) => {
+    if (S.look.style !== 'doll' || k.k === 'b') return M.dist([k.x, k.y], p);
+    const r = geo().r, i = rotated ? 0 : 1, d = [p[0] - k.x, p[1] - k.y];
+    d[i] -= Math.max(-r * .9, Math.min(r * .7, d[i])); return Math.hypot(d[0], d[1]);
+  };
+  const tokenMargin = () => geo().r * (S.look.style === 'doll' ? 1.5 : 1);
   function pickToken(p) {
     const r = Math.max(geo().r * 1.15, 20 / scale); let best = null, bd = r;
-    for (const k of step().tokens) { const d = M.dist([k.x, k.y], p) - (k.k === 'b' ? .01 : 0); if (d < bd) { bd = d; best = k; } }
+    for (const k of step().tokens) { const d = reach(k, p) - (k.k === 'b' ? .01 : 0); if (d < bd) { bd = d; best = k; } }
     return best;
   }
   board.addEventListener('pointerdown', e => {
@@ -165,7 +174,7 @@
     const G = gesture; if (!G || e.pointerId !== G.id) return;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [], list = evs.length ? evs : [e];
     if (G.type === 'token') {
-      const p = toCourt(e), c = clamp([p[0] + G.off[0], p[1] + G.off[1]], geo().r); G.tok.x = M.r3(c[0]); G.tok.y = M.r3(c[1]); drawTokens(); drawGhost(); return;
+      const p = toCourt(e), c = clamp([p[0] + G.off[0], p[1] + G.off[1]], G.tok.k === 'b' ? geo().r : tokenMargin()); G.tok.x = M.r3(c[0]); G.tok.y = M.r3(c[1]); drawTokens(); drawGhost(); return;
     }
     if (G.type === 'erase') {
       const p = toCourt(e), n = Math.max(1, Math.ceil(M.dist(G.last, p) * scale / 8));
@@ -198,7 +207,10 @@
   }
   function openPop(pop, btn, fill) {
     const was = !$(pop).hidden; closePops(); if (was) return;
-    fill(); const el = $(pop); el.hidden = false; $(btn).setAttribute('aria-expanded', 'true');
+    fill(); $(pop).hidden = false; $(btn).setAttribute('aria-expanded', 'true'); place(pop, btn);
+  }
+  function place(pop, btn) {
+    const el = $(pop);
     const b = $(btn).getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
     el.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + 'px';
     el.style.top = Math.max(8, b.top - h - 8) + 'px';
@@ -213,19 +225,29 @@
   function addToken(k, n) {
     const g = geo(), one = step().tokens.find(x => x.k === 'a' && x.n === 1);
     let p = k === 'b' ? (one ? [one.x + g.r * 1.7, one.y] : [g.w / 2, g.h / 2]) : g.spot(k, n);
-    p = clamp(p, g.r); step().tokens.push({ k, n, x: M.r3(p[0]), y: M.r3(p[1]) });
+    p = clamp(p, k === 'b' ? g.r : tokenMargin()); step().tokens.push({ k, n, x: M.r3(p[0]), y: M.r3(p[1]) });
   }
   const drop = (k, n) => { step().tokens = step().tokens.filter(x => !(x.k === k && x.n === n)); };
+  const lookRow = k => S.look.style === 'num' ? '' : `<div class="look">${PD.dolls.preview(k, S.look[k])}<div>
+      <div class="seg">${PD.dolls.SEXES.map(x => `<button type="button" data-sex="${x}" data-team="${k}" aria-pressed="${S.look[k].sex === x}">${t(x)}</button>`).join('')}</div>
+      <div class="skins" role="group" aria-label="${t('skin')}">${PD.dolls.SKINS.map((c, i) => `<button type="button" class="sw" data-skin="${i}" data-team="${k}" aria-pressed="${S.look[k].skin === i}" aria-label="${t('skin')} ${i + 1}"><i style="--c:${c[0]}"></i></button>`).join('')}</div>
+    </div></div>`;
   function fillTokens() {
     const g = geo(), padel = S.sport === 'padel', N = Array.from({ length: g.players }, (_, i) => i + 1);
     const team = (k, name, c) => `<div class="team" style="--c:${c}"><i></i>${name}<button type="button" data-all="${k}" aria-label="${name}: ${t('all')}">${t('all')}</button></div>
-      <div class="nums" style="--c:${c}">${N.map(n => `<button type="button" data-k="${k}" data-n="${n}" aria-pressed="${has(k, n)}" aria-label="${name} ${n}">${n}</button>`).join('')}</div>`;
-    $('tokensPop').innerHTML = team('a', t(padel ? 'pairA' : 'att'), '#c8500f') + team('d', t(padel ? 'pairB' : 'def'), '#2c5fb3') +
+      <div class="nums" style="--c:${c}">${N.map(n => `<button type="button" data-k="${k}" data-n="${n}" aria-pressed="${has(k, n)}" aria-label="${name} ${n}">${n}</button>`).join('')}</div>${lookRow(k)}`;
+    $('tokensPop').innerHTML = `<div class="seg styles" role="group" aria-label="${t('look')}">${[['doll', 'dolls'], ['num', 'numbers']].map(([v, l]) => `<button type="button" data-style="${v}" aria-pressed="${S.look.style === v}">${t(l)}</button>`).join('')}</div>` + team('a', t(padel ? 'pairA' : 'att'), '#c8500f') + team('d', t(padel ? 'pairB' : 'def'), '#2c5fb3') +
       `<div class="nums" style="--c:#4b5666"><button type="button" class="wide" data-k="b" data-n="0" aria-pressed="${has('b', 0)}">${t(padel ? 'ballP' : 'ball')}</button></div>
       <p class="note">${t('tokensHelp')}</p><button type="button" class="btn" data-none ${step().tokens.length ? '' : 'disabled'}><svg><use href="#i-trash"/></svg>${t('tokensNone')}</button>`;
   }
   $('tokensPop').onclick = e => {
-    const b = e.target.closest('button'); if (!b) return; const { k, n, all } = b.dataset;
+    const b = e.target.closest('button'); if (!b) return; const { k, n, all, style, sex, skin, team } = b.dataset;
+    if (style || sex || skin) {                    // el aspecto es una preferencia: se guarda, pero no entra en deshacer
+      if (style) S.look.style = style; else if (sex) S.look[team].sex = sex; else S.look[team].skin = +skin;
+      refresh(); persist(); if (style) place('tokensPop', 'tokensBtn');
+      $('tokensPop').querySelector(style ? `[data-style=${style}]` : sex ? `[data-sex=${sex}][data-team=${team}]` : `[data-skin="${skin}"][data-team=${team}]`).focus({ preventScroll: true });
+      return;
+    }
     const focus = k ? `[data-k="${k}"][data-n="${n}"]` : all ? `[data-all="${all}"]` : null;
     change(() => {
       if (k) has(k, +n) ? drop(k, +n) : addToken(k, +n);
