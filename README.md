@@ -41,7 +41,8 @@ Con GitHub gratuito, Pages solo funciona en repositorios públicos. También sir
 
 - Trazos: mano alzada, línea recta, discontinua, círculo y cuadrado; 6 colores y 3 grosores.
 - Borrador, deshacer, rehacer y limpiar.
-- Fichas numeradas de los dos equipos y balón. Se colocan solas y se arrastran.
+- Jugadores como muñecos con dorsal o como fichas numeradas, y balón. En los muñecos se elige chica o chico y el tono de piel de cada equipo; la elección se recuerda.
+- Los jugadores se colocan solos y se arrastran.
 - Escudo del club en el círculo central (pista completa) o en la esquina junto al medio campo (media pista).
 - Media pista o pista completa (el 3x3 solo tiene una). En vertical, la pista se gira si así se ve más grande.
 - Secuencias por pasos, con el paso anterior en transparencia y reproducción a 0,5×, 1×, 1,5× y 2×.
@@ -84,6 +85,7 @@ js/i18n.js        Textos ES / EN
 js/logo.js        Escudo del club en base64
 js/courts.js      Pistas y posiciones iniciales, en metros
 js/model.js       Datos, geometría, validación y guardado
+js/dolls.js       Muñecos: dibujo, tonos de piel y peinados
 js/render.js      Dibujo SVG
 js/player.js      Animación de secuencias
 js/app.js         Interacción
