@@ -27,12 +27,10 @@
     `<g class="court" style="--ink:${g.ink};--lw:${f(g.u * .0034)}">${g.markup}</g>`;
   const court = (g, rot) => base(g) + logo(g, rot);
 
-  function stroke(s, g, k = 1) {
-    const w = f(g.u * M.WIDTHS[s.w]);
-    let a = `fill="none" stroke="${s.c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
-    if (s.t === 'dash') a += ` stroke-dasharray="${f(g.u * .014)} ${f(g.u * .014 + w)}"`;
-    const p = M.cut(M.outline(s), k);
-    if (p.length === 1) return `<circle cx="${f(p[0][0])}" cy="${f(p[0][1])}" r="${w / 2}" fill="${s.c}"/>`;
+  /* Forma de un trazo (dibujado hasta k, de 0 a 1), común para SVG y lienzo */
+  function shape(s, g, k = 1) {
+    const w = f(g.u * M.WIDTHS[s.w]), p = M.cut(M.outline(s), k);
+    if (p.length === 1) return { w, dot: p[0] };
     let d = `M${f(p[0][0])} ${f(p[0][1])}`;
     if (s.t === 'free') {                          // curva suave por los puntos medios
       for (let i = 1; i < p.length - 1; i++) d += `Q${f(p[i][0])} ${f(p[i][1])} ${f((p[i][0] + p[i + 1][0]) / 2)} ${f((p[i][1] + p[i + 1][1]) / 2)}`;
@@ -41,7 +39,12 @@
       for (let i = 1; i < p.length; i++) d += `L${f(p[i][0])} ${f(p[i][1])}`;
       if (k >= 1 && (s.t === 'rect' || s.t === 'circle')) d += 'Z';
     }
-    return `<path d="${d}" ${a}/>`;
+    return { w, d, dash: s.t === 'dash' ? [f(g.u * .014), f(g.u * .014 + w)] : null };
+  }
+  function stroke(s, g, k) {
+    const q = shape(s, g, k);
+    if (q.dot) return `<circle cx="${f(q.dot[0])}" cy="${f(q.dot[1])}" r="${q.w / 2}" fill="${s.c}"/>`;
+    return `<path d="${q.d}" fill="none" stroke="${s.c}" stroke-width="${q.w}" stroke-linecap="round" stroke-linejoin="round"${q.dash ? ` stroke-dasharray="${q.dash.join(' ')}"` : ''}/>`;
   }
 
   function ball(kind, r) {
@@ -62,7 +65,8 @@
       `<text y="${f(r * .38)}" font-size="${f(r * 1.08)}" text-anchor="middle" fill="#fff" font-weight="700">${t.n}</text></g>`;
   }
   // De arriba abajo, para que quien está más cerca tape a quien está detrás; el balón, siempre encima
-  const tokens = (l, g, rot) => l.slice().sort((a, b) => (a.k === 'b') - (b.k === 'b') || (rot ? a.x - b.x : a.y - b.y)).map(t => token(t, g, rot, t.op)).join('');
+  const order = (l, rot) => l.slice().sort((a, b) => (a.k === 'b') - (b.k === 'b') || (rot ? a.x - b.x : a.y - b.y));
+  const tokens = (l, g, rot) => order(l, rot).map(t => token(t, g, rot, t.op)).join('');
 
   /* Miniatura completa (pasos y lista de guardadas) */
   const thumb = (sport, view, step) => {
@@ -72,19 +76,49 @@
   /* Imagen PNG (Blob). Se pinta por capas —pista, escudo y dibujo— porque Safari no siempre
      carga una imagen incrustada dentro de un SVG. `drawing` es el SVG de trazos y fichas. */
   const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-  async function photo(g, rot, drawing) {
-    const [vx, vy, vw, vh] = g.vb, box = rot ? [-(vy + vh), vx, vh, vw] : g.vb, k = 2000 / g.u;
-    const W = Math.round(box[2] * k), H = Math.round(box[3] * k), c = document.createElement('canvas'), x = c.getContext('2d');
-    c.width = W; c.height = H;
+  /* Lienzo con la pista y el escudo, y funciones para pintar encima. `size`: píxeles del lado largo */
+  async function stage(g, rot, size) {
+    const [vx, vy, vw, vh] = g.vb, box = rot ? [-(vy + vh), vx, vh, vw] : g.vb, k = size / g.u, even = n => Math.round(n * k / 2) * 2;
+    const W = even(box[2]), H = even(box[3]), canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+    canvas.width = W; canvas.height = H;
+    const at = (x, y) => [((rot ? -y : x) - box[0]) * k, ((rot ? x : y) - box[1]) * k];
     const svg = inner => load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${box.join(' ')}" fill="none"><style>${CSS}</style><g${rot ? ' transform="rotate(90)"' : ''}>${inner}</g></svg>`));
-    x.drawImage(await svg(base(g)), 0, 0, W, H);
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${box.join(' ')}" preserveAspectRatio="none" fill="none"><style>${CSS}</style><g${rot ? ' transform="rotate(90)"' : ''}>${inner}</g></svg>`));
+    ctx.drawImage(await svg(base(g)), 0, 0, W, H);
     if (L) {
-      const [lx, ly, r] = g.logo, h = r / R0 * k, w = h * L.w / L.h, cx = (rot ? -ly : lx) - box[0], cy = (rot ? lx : ly) - box[1];
-      x.globalAlpha = L.opacity; x.drawImage(await load(L.src), cx * k - w / 2, cy * k - h / 2, w, h); x.globalAlpha = 1;
+      const [lx, ly, r] = g.logo, h = r / R0 * k, w = h * L.w / L.h, [cx, cy] = at(lx, ly);
+      ctx.globalAlpha = L.opacity; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(await load(L.src), cx - w / 2, cy - h / 2, w, h); ctx.globalAlpha = 1;
     }
-    x.drawImage(await svg(drawing), 0, 0, W, H);
-    return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('toBlob')), 'image/png'));
+    return { canvas, ctx, W, H, k, at, svg };
   }
-  PD.render = { setLook: l => { look = l; }, photo, court, stroke, token, tokens, thumb };
+  async function photo(g, rot, drawing) {
+    const s = await stage(g, rot, 2000); s.ctx.drawImage(await s.svg(drawing), 0, 0, s.W, s.H);
+    return new Promise((ok, no) => s.canvas.toBlob(b => b ? ok(b) : no(new Error('toBlob')), 'image/png'));
+  }
+  /* Para vídeo y GIF: cada ficha se convierte una sola vez en imagen y luego solo se mueve */
+  async function film(g, rot, steps, size) {
+    const s = await stage(g, rot, size), { ctx, W, H, k, at } = s, sprites = {}, R = g.r * 2.3, px = Math.ceil(R * 2 * k);
+    const back = document.createElement('canvas'); back.width = W; back.height = H; back.getContext('2d').drawImage(s.canvas, 0, 0);
+    for (const t of steps.flatMap(x => x.tokens)) {
+      const id = t.k + t.n; if (sprites[id]) continue;
+      const c = sprites[id] = document.createElement('canvas'); c.width = c.height = px;
+      c.getContext('2d').drawImage(await load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="${-R} ${-R} ${R * 2} ${R * 2}" fill="none"><style>${CSS}</style>${token({ ...t, x: 0, y: 0 }, g, false)}</svg>`)), 0, 0, px, px);
+    }
+    const [ox, oy] = at(0, 0);
+    function draw(fr) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(back, 0, 0);
+      if (rot) ctx.setTransform(0, k, -k, 0, ox, oy); else ctx.setTransform(k, 0, 0, k, ox, oy);
+      ctx.globalAlpha = fr.fade; ctx.lineCap = ctx.lineJoin = 'round';
+      for (const x of fr.strokes) {
+        const q = shape(x.s, g, x.k); ctx.strokeStyle = ctx.fillStyle = x.s.c; ctx.lineWidth = q.w; ctx.setLineDash(q.dash || []);
+        if (q.dot) { ctx.beginPath(); ctx.arc(q.dot[0], q.dot[1], q.w / 2, 0, 7); ctx.fill(); } else ctx.stroke(new Path2D(q.d));
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      for (const t of order(fr.tokens, rot)) { const [x, y] = at(t.x, t.y); ctx.globalAlpha = t.op === undefined ? 1 : t.op; ctx.drawImage(sprites[t.k + t.n], x - px / 2, y - px / 2); }
+      ctx.globalAlpha = 1;
+    }
+    return { canvas: s.canvas, ctx, draw };
+  }
+  PD.render = { film, setLook: l => { look = l; }, photo, court, stroke, token, tokens, thumb };
 })(window.PD = window.PD || {});

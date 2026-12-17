@@ -101,7 +101,7 @@
     seg($('colors'), M.COLORS.map((c, i) => ({ v: i, l: t('colors')[i], c: 'sw', h: `<i style="--c:${c}"></i>` })), S.color, v => { S.color = +v; if (S.tool === 'erase') S.tool = lastStroke; go(); });
     $('widths').setAttribute('aria-label', t('width'));
     seg($('widths'), [6, 11, 16].map((d, i) => ({ v: i, l: `${t('width')} ${i + 1}`, c: 'wd', h: `<i style="width:${d}px;height:${d}px"></i>` })), S.width, v => { S.width = +v; go(); });
-    label('save', t('save_' + m)); label('mine', t('my_' + m)); label('menuBtn', t('menu')); label('only', t('only')); label('photo', t('photo')); label('pPhoto', '', t('photo')); label('langItem', S.lang === 'es' ? 'English' : 'Español'); label('showUi', t('exitOnly'));
+    label('save', t('save_' + m)); label('mine', t('my_' + m)); label('menuBtn', t('menu')); label('only', t('only')); label('photo', t('photo')); label('film', t('film'), t('filmTitle')); label('pFilm', '', t('filmTitle')); label('pPhoto', '', t('photo')); label('langItem', S.lang === 'es' ? 'English' : 'Español'); label('showUi', t('exitOnly'));
     label('fullscreen', t(document.fullscreenElement ? 'exitFullscreen' : 'fullscreen'));
     $('fullscreen').hidden = !document.documentElement.requestFullscreen;
     label('play', t('play'), t('play')); label('addStep', t('addStep')); label('delStep', t('delStep'));
@@ -126,7 +126,7 @@
       const r = on.getBoundingClientRect(), q = el.getBoundingClientRect();
       if (r.left < q.left || r.right > q.right) el.scrollLeft += r.left - q.left - 40;
       if (r.top < q.top || r.bottom > q.bottom) el.scrollTop += r.top - q.top - 20;
-      $('delStep').disabled = d.steps.length < 2; $('play').disabled = d.steps.length < 2 && !d.steps[0].strokes.length;
+      $('delStep').disabled = d.steps.length < 2; $('film').disabled = $('play').disabled = d.steps.length < 2 && !d.steps[0].strokes.length;
     }
     draw(); if (!$('tokensPop').hidden) fillTokens(); persistSoon();
   }
@@ -314,20 +314,55 @@
   /* ================= Guardar como imagen ================= */
   /* Captura lo que se ve en ese momento, también a mitad de una reproducción.
      En móvil abre el menú de compartir (WhatsApp, Fotos…); en ordenador descarga el PNG. */
+  const fileName = extra => `${doc().name || t('sports')[S.sport]}${extra}`.normalize('NFD').replace(/[^\w -]/g, '').trim().replace(/\s+/g, '-') || 'pizarra';
+  const canShare = file => !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  function download(file) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  }
   async function savePhoto() {
     const d = doc(), drawing = ['g-ghost', 'g-strokes', 'g-tokens'].map(i => $(i).outerHTML).join('');
     const n = S.mode === 'seq' ? `-${t('step')}-${(play ? play.step : d.cur) + 1}` : '';
-    const name = `${d.name || t('sports')[S.sport]}${n}`.normalize('NFD').replace(/[^\w -]/g, '').trim().replace(/\s+/g, '-') || 'pizarra';
+    const name = fileName(n);
     if (play && play.on) toggle();
     let blob; try { blob = await R.photo(geo(), rotated, drawing); } catch (e) { return toast(t('photoErr')); }
     const file = new File([blob], name + '.png', { type: 'image/png' });
-    if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+    if (matchMedia('(pointer:coarse)').matches && canShare(file)) {
       try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
     }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(t('photoOk'));
+    download(file); toast(t('photoOk'));
   }
   $('photo').onclick = $('pPhoto').onclick = savePhoto;
+
+  /* ================= Exportar la secuencia a vídeo o GIF ================= */
+  const filmDlg = $('filmDlg'); let job = null;
+  const filmView = id => ['filmPick', 'filmWork', 'filmDone'].forEach(x => { $(x).hidden = x !== id; });
+  async function openFilm() {
+    closePops(); if (play && play.on) toggle();
+    const q = s => filmDlg.querySelector(s), v = q('[data-f=video]'), gi = q('[data-f=gif]');
+    closeBtn(filmDlg); q('h2').textContent = t('filmTitle');
+    v.querySelector('b').textContent = t('mp4'); v.querySelector('small').textContent = t('mp4Note'); v.disabled = true;
+    gi.querySelector('b').textContent = t('gif'); gi.querySelector('small').textContent = t('gifNote');
+    filmView('filmPick'); filmDlg.showModal();
+    const ok = await PD.exporter.videoSupported(); v.disabled = !ok; if (!ok) v.querySelector('small').textContent = t('noMp4');
+  }
+  async function makeFilm(kind) {
+    const me = job = { cancel: false }, W = $('filmWork'), bar = W.querySelector('progress');
+    W.querySelector('p').textContent = t('making'); W.querySelector('button').textContent = t('cancel'); W.querySelector('button').onclick = () => filmDlg.close();
+    bar.value = 0; filmView('filmWork');
+    try {
+      const blob = await PD.exporter[kind]({ steps: M.clone(play ? play.steps : doc().steps), g: geo(), rot: rotated, speed: play ? play.speed : 1, job: me, onProgress: p => { if (!me.cancel) bar.value = p; } });
+      if (me.cancel) return;
+      const file = new File([blob], fileName('') + (kind === 'gif' ? '.gif' : '.mp4'), { type: blob.type }), D = $('filmDone'), sh = D.querySelector('[data-d=share]'), sv = D.querySelector('[data-d=save]');
+      D.querySelector('p').textContent = `${t('ready')}: ${file.name} (${(file.size / 1048576).toLocaleString(S.lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} MB)`;
+      sh.textContent = t('share'); sv.textContent = t('download'); sh.hidden = !canShare(file); sv.classList.toggle('main', sh.hidden);
+      sh.onclick = () => navigator.share({ files: [file] }).catch(e => { if (e.name !== 'AbortError') download(file); });
+      sv.onclick = () => download(file); filmView('filmDone'); (sh.hidden ? sv : sh).focus();
+    } catch (e) { if (!me.cancel) { filmView('filmPick'); toast(t('filmErr')); } }
+  }
+  $('filmPick').onclick = e => { const b = e.target.closest('button'); if (b) makeFilm(b.dataset.f); };
+  filmDlg.addEventListener('close', () => { if (job) job.cancel = true; });
+  $('film').onclick = $('pFilm').onclick = openFilm;
 
   /* ================= Guardar, abrir, exportar ================= */
   let toastT; function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3200); if (document.querySelector('dialog[open]')) document.querySelector('dialog[open]').append(el); else document.body.append(el); }
