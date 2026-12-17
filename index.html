@@ -18,6 +18,7 @@
   <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
   <symbol id="i-only" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3.5 8h4l1.5-2.5h6L16.5 8h4v11h-17z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><path d="M3.5 6h12v12h-12zM15.5 10.5l5-3v9l-5-3"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c-5 5-5 11 0 16M12 4c5 5 5 11 0 16"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-board" viewBox="0 0 24 24"><path d="M3.5 5.5h17v13h-17zM12 5.5v13"/><circle cx="12" cy="12" r="2.5"/></symbol>
@@ -67,6 +68,7 @@
     <div class="seg" id="mode" role="group"></div>
     <div id="seqtools">
       <button class="act primary" id="play"><svg><use href="#i-play"/></svg><span></span></button>
+      <button class="act" id="film"><svg><use href="#i-film"/></svg><span></span></button>
       <div id="steps"></div>
       <button class="act" id="addStep"><svg><use href="#i-plus"/></svg><span></span></button>
       <button class="act" id="delStep"><svg><use href="#i-trash"/></svg><span></span></button>
@@ -94,6 +96,7 @@
   <output id="pLabel"></output>
   <button class="act" id="pSpeed">1×</button>
   <button class="act" id="pPhoto"><svg><use href="#i-camera"/></svg></button>
+  <button class="act" id="pFilm"><svg><use href="#i-film"/></svg></button>
   <button class="act" id="pClose"><svg><use href="#i-close"/></svg></button>
 </div>
 <button class="act" id="showUi" hidden><svg><use href="#i-full"/></svg><span></span></button>
@@ -111,6 +114,12 @@
   <div class="row"><button class="btn" id="newDoc"></button><button class="btn" id="exportBtn"></button><button class="btn" id="importBtn"></button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
   <ul id="list"></ul><p class="note" id="emptyNote"></p><p class="note" id="localNote"></p>
 </dialog>
+<dialog id="filmDlg">
+  <header><h2></h2><button type="button" class="act x"><svg><use href="#i-close"/></svg></button></header>
+  <div id="filmPick"><button type="button" class="btn" data-f="video"><b></b><small></small></button><button type="button" class="btn" data-f="gif"><b></b><small></small></button></div>
+  <div id="filmWork" hidden><p></p><progress max="1" value="0"></progress><button type="button" class="btn"></button></div>
+  <div id="filmDone" hidden><p></p><div class="row"><button type="button" class="btn main" data-d="share"></button><button type="button" class="btn" data-d="save"></button></div></div>
+</dialog>
 <div id="toast" role="status"></div>
 
 <script src="js/i18n.js"></script>
@@ -120,6 +129,7 @@
 <script src="js/dolls.js"></script>
 <script src="js/render.js"></script>
 <script src="js/player.js"></script>
+<script src="js/export.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

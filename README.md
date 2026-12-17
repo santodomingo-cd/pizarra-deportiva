@@ -47,6 +47,7 @@ Con GitHub gratuito, Pages solo funciona en repositorios públicos. También sir
 - Media pista o pista completa (el 3x3 solo tiene una). En vertical, la pista se gira si así se ve más grande.
 - Secuencias por pasos, con el paso anterior en transparencia y reproducción a 0,5×, 1×, 1,5× y 2×.
   Si un trazo sale de una ficha y termina donde estará en el paso siguiente, la ficha recorre ese trazo.
+- Exportar la secuencia a vídeo MP4 o a GIF animado, sin servidor. El MP4 necesita un navegador con codificador H.264 (Chrome, Edge o Safari actualizados); el GIF funciona en todos.
 - Guardar la pizarra como imagen PNG: en móvil se comparte directamente; en ordenador se descarga.
 - Guardar, abrir, exportar e importar. Español e inglés.
 - Publicada en una web, se puede instalar en el móvil y funciona sin conexión tras la primera visita.
@@ -88,6 +89,7 @@ js/model.js       Datos, geometría, validación y guardado
 js/dolls.js       Muñecos: dibujo, tonos de piel y peinados
 js/render.js      Dibujo SVG
 js/player.js      Animación de secuencias
+js/export.js      Exportación a MP4 y GIF
 js/app.js         Interacción
 sw.js             Funcionamiento sin conexión
 ```
